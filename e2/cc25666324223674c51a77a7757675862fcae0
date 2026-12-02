@@ -1,0 +1,29 @@
+README.md
+  s_b8551c3a9cd255::t_66465791928f83 109
+docs-site/docs/reference/json-output.md
+  s_b8551c3a9cd255::t_ea48aeec655845 25-26,29
+src/fit_parser.cpp
+  s_b8551c3a9cd255::t_e5aa29ff81b44c 233-254
+tests/expected/zones-garmin.json
+  s_b8551c3a9cd255::t_5fbeb37479b26c 64
+tests/run_tests.sh
+  s_b8551c3a9cd255::t_475d6b3538f507 1168-1169,1182,1198-1207,1212-1213
+tests/tools/health_fit_tool.cpp
+  s_b8551c3a9cd255::t_2bce517704754d 11,119,122,158,168-170,172-177,454-456,463
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e2cc25666324223674c51a77a7757675862fcae0",
+  "prompts": {},
+  "sessions": {
+    "s_b8551c3a9cd255": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "401d1e76-9e47-4c1c-92d4-6b1fcc0b7309",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "X. Koevoet <development@bikecoders.life>"
+    }
+  }
+}
