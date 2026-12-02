@@ -22,11 +22,11 @@ between `coordinates` and `summary`.
 | `ftpW` | Functional threshold power in watts |
 | `maxHr` | Max heart rate in bpm |
 | `thresholdHr` | Threshold heart rate in bpm |
-| `hrHighBoundaries` | `hr_zone_high_boundary`, bpm, one entry per zone, verbatim |
-| `powerHighBoundaries` | `power_zone_high_boundary`, watts, one entry per zone, verbatim |
+| `hrHighBoundaries` | `hr_zone_high_boundary`, bpm, as written (entry [0] is the top of zone 0), trailing invalid slots trimmed |
+| `powerHighBoundaries` | `power_zone_high_boundary`, watts, as written (entry [0] is the top of zone 0, the last entry can be 4000 = open top), trailing invalid slots trimmed |
 
 Each key is absent when the file does not carry it (or the array has an invalid
-entry). `--strip-hr` output has no heart rate keys, `--strip-power` output no
+value in the middle). `--strip-hr` output has no heart rate keys, `--strip-power` output no
 power keys, `--strip-health` output no `zones` at all.
 
 ## gearEvents

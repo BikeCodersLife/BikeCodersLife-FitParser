@@ -61,7 +61,7 @@
     {"lat": 52.475575, "lon": 5.036434, "elevation": 0.0, "speed": 45.4, "heartRate": 148, "power": 218, "timestamp": "2024-11-08T11:34:18Z"},
     {"lat": 52.475659, "lon": 5.036560, "elevation": 0.0, "speed": 45.4, "heartRate": 149, "power": 219, "timestamp": "2024-11-08T11:34:19Z"}
   ],
-  "zones": {"ftpW": 255, "maxHr": 191, "thresholdHr": 170, "hrHighBoundaries": [120, 140, 155, 170, 190], "powerHighBoundaries": [140, 190, 230, 268, 319, 383]},
+  "zones": {"ftpW": 255, "maxHr": 188, "thresholdHr": 170, "hrHighBoundaries": [94, 113, 132, 150, 169, 188], "powerHighBoundaries": [0, 127, 167, 212, 239, 284, 376, 4000]},
   "summary": {
     "points": 60,
     "distanceKm": 0.74,

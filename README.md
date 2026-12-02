@@ -106,7 +106,7 @@ object between `coordinates` and `summary`. The key is omitted when the file has
 ```
 
 `hrHighBoundaries` (bpm) and `powerHighBoundaries` (watts) are the device's
-`*_zone_high_boundary` arrays as written, one entry per zone. Every key is absent
+`*_zone_high_boundary` arrays as written. A Garmin list has one entry more than it has zones: entry [0] is the top of zone 0 (below zone 1). Invalid slots at the end of a list are trimmed; an invalid value in the middle drops the list. Every key is absent
 when the file does not carry it. With `--strip-hr` the heart rate keys are gone,
 with `--strip-power` the power keys, with `--strip-health` the whole object.
 

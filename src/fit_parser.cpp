@@ -230,17 +230,28 @@ public:
                 rec.hasThresholdHr = true;
                 rec.thresholdHr = tiz.GetThresholdHeartRate();
             }
-            const FIT_UINT8 hrCount = tiz.GetNumHrZoneHighBoundary();
-            bool hrOk = hrCount > 0;
-            for (FIT_UINT8 i = 0; i < hrCount && hrOk; ++i) hrOk = tiz.IsHrZoneHighBoundaryValid(i);
-            if (hrOk) {
-                for (FIT_UINT8 i = 0; i < hrCount; ++i) rec.hrHighBoundaries.push_back(tiz.GetHrZoneHighBoundary(i));
+            // The limit lists are N+1 entries on a Garmin (entry [0] is the top of a "zone 0") and the power list is
+            // a fixed slot list with trailing invalid slots: trim invalid slots at the END, drop the whole array
+            // when an invalid value sits in the middle. The rest is emitted as written.
+            {
+                const FIT_UINT8 hrCount = tiz.GetNumHrZoneHighBoundary();
+                FIT_UINT8 end = hrCount;
+                while (end > 0 && !tiz.IsHrZoneHighBoundaryValid(end - 1)) --end;
+                bool ok = end > 0;
+                for (FIT_UINT8 i = 0; i < end && ok; ++i) ok = tiz.IsHrZoneHighBoundaryValid(i);
+                if (ok) {
+                    for (FIT_UINT8 i = 0; i < end; ++i) rec.hrHighBoundaries.push_back(tiz.GetHrZoneHighBoundary(i));
+                }
             }
-            const FIT_UINT8 pwrCount = tiz.GetNumPowerZoneHighBoundary();
-            bool pwrOk = pwrCount > 0;
-            for (FIT_UINT8 i = 0; i < pwrCount && pwrOk; ++i) pwrOk = tiz.IsPowerZoneHighBoundaryValid(i);
-            if (pwrOk) {
-                for (FIT_UINT8 i = 0; i < pwrCount; ++i) rec.powerHighBoundaries.push_back(tiz.GetPowerZoneHighBoundary(i));
+            {
+                const FIT_UINT8 pwrCount = tiz.GetNumPowerZoneHighBoundary();
+                FIT_UINT8 end = pwrCount;
+                while (end > 0 && !tiz.IsPowerZoneHighBoundaryValid(end - 1)) --end;
+                bool ok = end > 0;
+                for (FIT_UINT8 i = 0; i < end && ok; ++i) ok = tiz.IsPowerZoneHighBoundaryValid(i);
+                if (ok) {
+                    for (FIT_UINT8 i = 0; i < end; ++i) rec.powerHighBoundaries.push_back(tiz.GetPowerZoneHighBoundary(i));
+                }
             }
 
             const bool forSession = tiz.IsReferenceMesgValid() && tiz.GetReferenceMesg() == FIT_MESG_NUM_SESSION;

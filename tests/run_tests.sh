@@ -1165,8 +1165,8 @@ fi
 echo ""
 echo "--- Zones in the JSON (v2.8.0) ---"
 # zones-garmin.fit (made by `health-fit-tool zones`): zones_target 7 (max 190, threshold 170, FTP 250), a lap-level
-# time_in_zone 216 that must lose (FTP 999, threshold 160, 3 limits) and a session-level one (FTP 255, max 191,
-# 5 heart rate limits, 6 power limits) that wins; threshold comes from zones_target.
+# time_in_zone 216 that must lose (FTP 999, threshold 160, 3 limits) and a session-level one (FTP 255, max 188,
+# the real Edge layout: 6 heart rate limits (entry [0] = top of zone 0), 10 power slots: zone 0 entry, 7 zones, 2 invalid at the end) that wins; threshold comes from zones_target.
 ZONES_FIT="$FIXTURES_DIR/zones-garmin.fit"
 
 zones_check() { # <json file> <python expression over d = parsed JSON, true = pass>
@@ -1179,7 +1179,7 @@ PY
 
 TOTAL=$((TOTAL + 1))
 if "$PARSER" "$ZONES_FIT" > "$TMP_DIR/zones.json" 2>/dev/null \
-    && zones_check "$TMP_DIR/zones.json" "d['zones'] == {'ftpW': 255, 'maxHr': 191, 'thresholdHr': 170, 'hrHighBoundaries': [120, 140, 155, 170, 190], 'powerHighBoundaries': [140, 190, 230, 268, 319, 383]}"; then
+    && zones_check "$TMP_DIR/zones.json" "d['zones'] == {'ftpW': 255, 'maxHr': 188, 'thresholdHr': 170, 'hrHighBoundaries': [94, 113, 132, 150, 169, 188], 'powerHighBoundaries': [0, 127, 167, 212, 239, 284, 376, 4000]}"; then
     pass "zones-garmin.fit: zones key (session 216 wins, zones_target fills the rest, lap 216 loses)"
 else
     fail "zones-garmin.fit: zones key wrong: $(python3 -c "import json;print(json.load(open('$TMP_DIR/zones.json')).get('zones'))" 2>&1 | head -2)"
@@ -1195,12 +1195,22 @@ else
     fail "a file without zones got a zones key"
 fi
 
+# an invalid value in the MIDDLE of a limit list drops that list (trailing invalid slots are trimmed, see above)
+TOTAL=$((TOTAL + 1))
+if [ -x "$HEALTH_TOOL" ] && "$HEALTH_TOOL" zones-gap "$TMP_DIR/zones-gap.fit" > /dev/null 2>&1 \
+    && "$PARSER" "$TMP_DIR/zones-gap.fit" > "$TMP_DIR/zones-gap.json" 2>/dev/null \
+    && zones_check "$TMP_DIR/zones-gap.json" "d['zones'] == {'ftpW': 255, 'maxHr': 188, 'thresholdHr': 170, 'powerHighBoundaries': [0, 127, 167, 212, 239, 284, 376, 4000]}"; then
+    pass "zones: invalid slot in the middle drops the heart rate list, trailing invalid power slots trimmed"
+else
+    fail "zones: middle-invalid heart rate list not dropped: $(python3 -c "import json;print(json.load(open('$TMP_DIR/zones-gap.json')).get('zones'))" 2>&1 | head -2)"
+fi
+
 # --strip-hr keeps only the power part, --strip-power only the heart rate part, --strip-health neither message
 for mode in hr power health; do
     TOTAL=$((TOTAL + 1))
     case "$mode" in
-        hr)     expect="d['zones'] == {'ftpW': 255, 'powerHighBoundaries': [140, 190, 230, 268, 319, 383]}" ;;
-        power)  expect="d['zones'] == {'maxHr': 191, 'thresholdHr': 170, 'hrHighBoundaries': [120, 140, 155, 170, 190]}" ;;
+        hr)     expect="d['zones'] == {'ftpW': 255, 'powerHighBoundaries': [0, 127, 167, 212, 239, 284, 376, 4000]}" ;;
+        power)  expect="d['zones'] == {'maxHr': 188, 'thresholdHr': 170, 'hrHighBoundaries': [94, 113, 132, 150, 169, 188]}" ;;
         health) expect="'zones' not in d" ;;
     esac
     if "$PARSER" "$ZONES_FIT" --strip-$mode "$TMP_DIR/zones-$mode.fit" > /dev/null 2>"$TMP_DIR/err.txt" \

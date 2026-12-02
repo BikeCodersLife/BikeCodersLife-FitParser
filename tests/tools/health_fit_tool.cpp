@@ -8,6 +8,7 @@
 //                                    one rear change with the size only, one unrelated event)
 //   health-fit-tool zones <out.fit> small Garmin-style ride with the rider's zones: zones_target (7), a
 //                                    session-level time_in_zone (216) and a lap-level one that must lose
+//   health-fit-tool zones-gap <out.fit> the same, with an invalid value in the middle of the heart rate limits
 //   health-fit-tool dump <in.fit>    one line per message: number, fields, developer
 //                                    field count (expanded component fields skipped)
 //
@@ -115,10 +116,10 @@ int makeGear(const std::string& path) {
 }
 
 // Small deterministic ride with zone messages for the JSON `zones` key and the strip modes. The session-level
-// time_in_zone (FTP 255, max HR 191, 5 HR limits, 6 power limits) wins over zones_target (FTP 250, max 190,
+// time_in_zone (FTP 255, max HR 188, 6 HR limits, 10 power slots with 2 invalid at the end) wins over zones_target (FTP 250, max 190,
 // threshold 170, which fills the missing threshold) and over the lap-level time_in_zone (999 W, threshold 160,
 // 3 limits), which only counts when nothing else has the value.
-int makeZones(const std::string& path) {
+int makeZones(const std::string& path, bool hrGap = false) {
     std::fstream file(path, std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
     if (!file.is_open()) {
         return 2;
@@ -154,7 +155,7 @@ int makeZones(const std::string& path) {
     lap.SetReferenceIndex(0);
     lap.SetFunctionalThresholdPower(999);
     lap.SetThresholdHeartRate(160);
-    for (FIT_UINT8 i = 0; i < 3; ++i) {
+    for (FIT_UINT8 i = 0; i < 3 && !hrGap; ++i) {
         lap.SetHrZoneHighBoundary(i, static_cast<FIT_UINT8>(100 + i * 10));
     }
     encode.Write(lap);
@@ -164,13 +165,16 @@ int makeZones(const std::string& path) {
     session.SetReferenceMesg(FIT_MESG_NUM_SESSION);
     session.SetReferenceIndex(0);
     session.SetFunctionalThresholdPower(255);
-    session.SetMaxHeartRate(191);
-    const FIT_UINT8 hr[] = {120, 140, 155, 170, 190};
-    for (FIT_UINT8 i = 0; i < 5; ++i) {
-        session.SetHrZoneHighBoundary(i, hr[i]);
-    }
-    const FIT_UINT16 power[] = {140, 190, 230, 268, 319, 383};
+    session.SetMaxHeartRate(188);
+    // the real Edge 1030 Plus layout: N+1 heart rate limits, entry [0] is the top of zone 0
+    const FIT_UINT8 hr[] = {94, 113, 132, 150, 169, 188};
     for (FIT_UINT8 i = 0; i < 6; ++i) {
+        // gap mode: an invalid value in the MIDDLE of the heart rate list drops that whole list
+        session.SetHrZoneHighBoundary(i, hrGap && i == 2 ? FIT_UINT8_INVALID : hr[i]);
+    }
+    // power: a fixed 10-slot list, zone 0 entry, 7 zones (4000 = open top) and 2 empty trailing slots
+    const FIT_UINT16 power[] = {0, 127, 167, 212, 239, 284, 376, 4000, FIT_UINT16_INVALID, FIT_UINT16_INVALID};
+    for (FIT_UINT8 i = 0; i < 10; ++i) {
         session.SetPowerZoneHighBoundary(i, power[i]);
     }
     encode.Write(session);
@@ -447,12 +451,15 @@ int main(int argc, char** argv) {
     if (argc == 3 && std::strcmp(argv[1], "zones") == 0) {
         return makeZones(argv[2]);
     }
+    if (argc == 3 && std::strcmp(argv[1], "zones-gap") == 0) {
+        return makeZones(argv[2], true);
+    }
     if (argc == 3 && std::strcmp(argv[1], "dump") == 0) {
         return dump(argv[2]);
     }
     if (argc == 3 && std::strcmp(argv[1], "checktable") == 0) {
         return checkTable(argv[2]);
     }
-    std::cerr << "usage: health-fit-tool rich <out.fit> | gear <out.fit> | zones <out.fit> | dump <in.fit> | checktable <tsv>\n";
+    std::cerr << "usage: health-fit-tool rich <out.fit> | gear <out.fit> | zones <out.fit> | zones-gap <out.fit> | dump <in.fit> | checktable <tsv>\n";
     return 1;
 }
