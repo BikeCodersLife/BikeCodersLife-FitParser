@@ -1,0 +1,53 @@
+CMakeLists.txt
+  s_b8551c3a9cd255::t_b961cef9a3fa31 2
+README.md
+  s_b8551c3a9cd255::t_6380207d6eeb8c 98-112
+docs-site/docs/reference/json-output.md
+  s_b8551c3a9cd255::t_f921834ced3ef4 9-31
+docs/health-strip-table.tsv
+  s_b8551c3a9cd255::t_3daf29efad1b11 40-63
+docs/health-strip.md
+  s_b8551c3a9cd255::t_762a2d27e30f12 83-118
+src/fit_parser.cpp
+  s_b8551c3a9cd255::t_06b68eaeec0e2f 17-18,95-99,198-255,814-818
+src/fit_parser.h
+  s_b8551c3a9cd255::t_dc858c95c08635 10,131-134
+src/health_table.inc
+  s_b8551c3a9cd255::t_f168a89c3bf20a 30-31,51-52,95-96,118-119
+src/json_output.cpp
+  s_b8551c3a9cd255::t_4bb3b19c8ad6d1 158-182
+src/main.cpp
+  s_b8551c3a9cd255::t_82aebfb7d839b6 76-77
+src/zones_record.h
+  s_b8551c3a9cd255::t_12d007391f5348 1-40
+tests/check_health_strip.py
+  s_b8551c3a9cd255::t_1043e27c57b1c2 80-93,101,134,167,200
+tests/expected/.gitignore
+  s_b8551c3a9cd255::t_124c7afba23c22 3
+tests/expected/zones-garmin.json
+  s_b8551c3a9cd255::t_5b55ae547d7cad 1-87
+tests/fixtures/.gitignore
+  s_b8551c3a9cd255::t_ed8185fae40781 5
+tests/run_tests.sh
+  s_b8551c3a9cd255::t_928306a07622cf 1164-1214
+tests/tools/health_fit_tool.cpp
+  s_b8551c3a9cd255::t_d6c215cdbce3e4 9-10,36-37,117-180,363-366,372-374,386-387,428,447-449,456
+tools/gen_health_table.py
+  s_b8551c3a9cd255::t_019a8a6b384cbb 21-23,46-49,51,53,73,98-99,141-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "332f4b541b8e6edf2364a6ba3b4af213010f9e37",
+  "prompts": {},
+  "sessions": {
+    "s_b8551c3a9cd255": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "401d1e76-9e47-4c1c-92d4-6b1fcc0b7309",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "X. Koevoet <development@bikecoders.life>"
+    }
+  }
+}
