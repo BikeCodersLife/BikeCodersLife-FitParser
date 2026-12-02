@@ -7,6 +7,7 @@
 
 #include "device_info_record.h"
 #include "gear_event_record.h"
+#include "zones_record.h"
 
 /**
  * Coordinate structure representing a GPS point
@@ -127,6 +128,10 @@ struct RideStatistic {
     // Di2 / AXS gear change events (2.7.0), time ordered. Empty for files
     // without them (all GPX/TCX, most FIT), then no JSON key is written.
     std::vector<GearEventRecord> gearEvents;
+
+    // FTP, max / threshold heart rate and zone limits a head unit wrote (2.8.0): FIT messages 7 and 216.
+    // Empty for files without them (all GPX/TCX, most apps), then no JSON key is written.
+    ZonesRecord zones;
 };
 
 /**

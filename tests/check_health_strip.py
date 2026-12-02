@@ -77,6 +77,20 @@ def check_dump(path, mode="health"):
     print("%d messages, %d kinds, all inside the table" % (n, len(seen)))
 
 
+# the JSON `zones` object (v2.8.0): which keys each strip mode removes
+ZONES_HR_KEYS = {"maxHr", "thresholdHr", "hrHighBoundaries"}
+ZONES_POWER_KEYS = {"ftpW", "powerHighBoundaries"}
+
+
+def check_zones(a, b, mode):
+    """`zones` of the stripped JSON: health drops all, hr drops the heart rate keys, power the power keys; the rest is equal."""
+    drop = {"health": ZONES_HR_KEYS | ZONES_POWER_KEYS, "hr": ZONES_HR_KEYS, "power": ZONES_POWER_KEYS}[mode]
+    expected = {k: v for k, v in (a.get("zones") or {}).items() if k not in drop}
+    got = b.get("zones") or {}
+    if got != expected:
+        sys.exit("zones differ: %r vs %r (mode %s)" % (got, expected, mode))
+
+
 def strip_coord(c, keys=HEALTH_COORD_KEYS):
     return {k: v for k, v in c.items() if k not in keys}
 
@@ -84,6 +98,7 @@ def strip_coord(c, keys=HEALTH_COORD_KEYS):
 def check_track(in_json, out_json, expect_health, identical, mode="health"):
     a = json.load(open(in_json))
     b = json.load(open(out_json))
+    check_zones(a, b, mode)
     if mode == "hr":
         check_track_hr(a, b, expect_health)
         return
@@ -116,7 +131,7 @@ def check_track(in_json, out_json, expect_health, identical, mode="health"):
             sys.exit("summary %s differs: %r vs %r" % (k, v, sb.get(k)))
     # everything else at the top level (device list, indoor flag, ...) is not health data
     for k in set(a) | set(b):
-        if k in ("coordinates", "summary"):
+        if k in ("coordinates", "summary", "zones"):
             continue
         if a.get(k) != b.get(k):
             sys.exit("top-level %s differs" % k)
@@ -149,7 +164,7 @@ def check_track_hr(a, b, expect_health):
         if sb.get(k) != v:
             sys.exit("summary %s differs: %r vs %r" % (k, v, sb.get(k)))
     for k in set(a) | set(b):
-        if k in ("coordinates", "summary"):
+        if k in ("coordinates", "summary", "zones"):
             continue
         if a.get(k) != b.get(k):
             sys.exit("top-level %s differs" % k)
@@ -182,7 +197,7 @@ def check_track_power(a, b, expect_health):
         if sb.get(k) != v:
             sys.exit("summary %s differs: %r vs %r" % (k, v, sb.get(k)))
     for k in set(a) | set(b):
-        if k in ("coordinates", "summary"):
+        if k in ("coordinates", "summary", "zones"):
             continue
         if a.get(k) != b.get(k):
             sys.exit("top-level %s differs" % k)

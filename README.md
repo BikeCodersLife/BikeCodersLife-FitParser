@@ -95,6 +95,21 @@ when the file has no gear change (GPX, TCX and most FIT files).
 the gear number (1 = innermost). Each of the four keys is absent when the
 device did not report it (a front change usually carries the front values only).
 
+#### Optional `zones` (FIT with zones, since v2.8.0)
+
+A FIT file whose head unit wrote its zones (message 7 `zones_target`, message 216
+`time_in_zone`; the one that references the session wins) adds a top-level `zones`
+object between `coordinates` and `summary`. The key is omitted when the file has none.
+
+```json
+"zones": {"ftpW": 250, "maxHr": 190, "thresholdHr": 168, "hrHighBoundaries": [120, 140, 155, 170, 190], "powerHighBoundaries": [138, 188, 225, 263, 313, 375]}
+```
+
+`hrHighBoundaries` (bpm) and `powerHighBoundaries` (watts) are the device's
+`*_zone_high_boundary` arrays as written, one entry per zone. Every key is absent
+when the file does not carry it. With `--strip-hr` the heart rate keys are gone,
+with `--strip-power` the power keys, with `--strip-health` the whole object.
+
 ### Convert GPX/TCX to FIT
 
 ```bash

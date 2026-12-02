@@ -155,6 +155,31 @@ void JsonOutput::writeCoordinates(const RideStatistic& stats) {
         std::cout << "  ]," << std::endl;
     }
 
+    // FTP, max / threshold heart rate and zone limits from the file (2.8.0): omitted when the file has none.
+    // The boundary arrays are the device's `*_zone_high_boundary` lists, verbatim (bpm / watts).
+    if (!stats.zones.empty()) {
+        const ZonesRecord& z = stats.zones;
+        std::cout << "  \"zones\": {";
+        bool first = true;
+        auto sep = [&first]() { if (!first) std::cout << ", "; first = false; };
+        if (z.hasFtpW)       { sep(); std::cout << "\"ftpW\": " << z.ftpW; }
+        if (z.hasMaxHr)      { sep(); std::cout << "\"maxHr\": " << (int)z.maxHr; }
+        if (z.hasThresholdHr){ sep(); std::cout << "\"thresholdHr\": " << (int)z.thresholdHr; }
+        if (!z.hrHighBoundaries.empty()) {
+            sep();
+            std::cout << "\"hrHighBoundaries\": [";
+            for (size_t i = 0; i < z.hrHighBoundaries.size(); ++i) std::cout << (i ? ", " : "") << (int)z.hrHighBoundaries[i];
+            std::cout << "]";
+        }
+        if (!z.powerHighBoundaries.empty()) {
+            sep();
+            std::cout << "\"powerHighBoundaries\": [";
+            for (size_t i = 0; i < z.powerHighBoundaries.size(); ++i) std::cout << (i ? ", " : "") << z.powerHighBoundaries[i];
+            std::cout << "]";
+        }
+        std::cout << "}," << std::endl;
+    }
+
     std::cout << "  \"summary\": {" << std::endl;
     std::cout << "    \"points\": " << coordinates.size() << "," << std::endl;
     std::cout << "    \"distanceKm\": " << std::fixed << std::setprecision(2) << stats.distanceKm << "," << std::endl;

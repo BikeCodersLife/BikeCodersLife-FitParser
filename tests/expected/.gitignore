@@ -1,2 +1,3 @@
 *.json
 !gear-events-di2.json
+!zones-garmin.json

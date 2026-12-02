@@ -6,6 +6,8 @@
 //                                    the session, and an event for every event type
 //   health-fit-tool gear <out.fit>  small ride with Di2/AXS gear change events (2 front, 3 rear,
 //                                    one rear change with the size only, one unrelated event)
+//   health-fit-tool zones <out.fit> small Garmin-style ride with the rider's zones: zones_target (7), a
+//                                    session-level time_in_zone (216) and a lap-level one that must lose
 //   health-fit-tool dump <in.fit>    one line per message: number, fields, developer
 //                                    field count (expanded component fields skipped)
 //
@@ -31,6 +33,8 @@
 #include <fit_event_mesg.hpp>
 #include <fit_file_id_mesg.hpp>
 #include <fit_record_mesg.hpp>
+#include <fit_time_in_zone_mesg.hpp>
+#include <fit_zones_target_mesg.hpp>
 
 namespace {
 
@@ -106,6 +110,70 @@ int makeGear(const std::string& path) {
     timer.SetEvent(FIT_EVENT_TIMER);
     timer.SetEventType(FIT_EVENT_TYPE_STOP);
     encode.Write(timer);
+
+    return encode.Close() ? 0 : 3;
+}
+
+// Small deterministic ride with zone messages for the JSON `zones` key and the strip modes. The session-level
+// time_in_zone (FTP 255, max HR 191, 5 HR limits, 6 power limits) wins over zones_target (FTP 250, max 190,
+// threshold 170, which fills the missing threshold) and over the lap-level time_in_zone (999 W, threshold 160,
+// 3 limits), which only counts when nothing else has the value.
+int makeZones(const std::string& path) {
+    std::fstream file(path, std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
+    if (!file.is_open()) {
+        return 2;
+    }
+    fit::Encode encode(fit::ProtocolVersion::V20);
+    encode.Open(file);
+
+    fit::FileIdMesg fileId;
+    fileId.SetType(FIT_FILE_ACTIVITY);
+    fileId.SetManufacturer(1);
+    fileId.SetTimeCreated(kStart);
+    encode.Write(fileId);
+
+    for (int i = 0; i < 60; ++i) {
+        fit::RecordMesg rec;
+        rec.SetTimestamp(kStart + i);
+        rec.SetPositionLat(626000000 + i * 1000);
+        rec.SetPositionLong(60000000 + i * 1500);
+        rec.SetHeartRate(140 + i % 10);
+        rec.SetPower(200 + i % 20);
+        encode.Write(rec);
+    }
+
+    fit::ZonesTargetMesg target;
+    target.SetMaxHeartRate(190);
+    target.SetThresholdHeartRate(170);
+    target.SetFunctionalThresholdPower(250);
+    encode.Write(target);
+
+    fit::TimeInZoneMesg lap;
+    lap.SetTimestamp(kStart + 30);
+    lap.SetReferenceMesg(FIT_MESG_NUM_LAP);
+    lap.SetReferenceIndex(0);
+    lap.SetFunctionalThresholdPower(999);
+    lap.SetThresholdHeartRate(160);
+    for (FIT_UINT8 i = 0; i < 3; ++i) {
+        lap.SetHrZoneHighBoundary(i, static_cast<FIT_UINT8>(100 + i * 10));
+    }
+    encode.Write(lap);
+
+    fit::TimeInZoneMesg session;
+    session.SetTimestamp(kStart + 59);
+    session.SetReferenceMesg(FIT_MESG_NUM_SESSION);
+    session.SetReferenceIndex(0);
+    session.SetFunctionalThresholdPower(255);
+    session.SetMaxHeartRate(191);
+    const FIT_UINT8 hr[] = {120, 140, 155, 170, 190};
+    for (FIT_UINT8 i = 0; i < 5; ++i) {
+        session.SetHrZoneHighBoundary(i, hr[i]);
+    }
+    const FIT_UINT16 power[] = {140, 190, 230, 268, 319, 383};
+    for (FIT_UINT8 i = 0; i < 6; ++i) {
+        session.SetPowerZoneHighBoundary(i, power[i]);
+    }
+    encode.Write(session);
 
     return encode.Close() ? 0 : 3;
 }
@@ -292,13 +360,18 @@ int checkTable(const std::string& path) {
     static const char* powerDenySubstr[] = {"power", "cadence", "calorie", "weight", "torque"};
     // whole messages that --strip-power keeps although --strip-health drops them: heart rate data only
     static const std::set<int> powerExtraMesgs = {78}; // hrv: beat to beat intervals
+    // the rider's zones (7 zones_target, 216 time_in_zone, v2.8.0): removed whole by --strip-health, kept in part by --strip-hr
+    // (power fields) and --strip-power (heart rate fields). Their rows are decided field by field, so the name heuristics
+    // below (which cannot tell "threshold heart rate" from a threshold alert) skip them.
+    static const std::set<int> partialMesgs = {7, 216};
     std::map<int, std::set<int>> rowsFor;
     std::set<int> decided;
     for (const Row& r : rows) {
         if ((r.dec != "K" && r.dec != "R") || (r.hr != "K" && r.hr != "R") || (r.power != "K" && r.power != "R")) err("bad decision in row " + r.kind + " " + std::to_string(r.mnum) + " " + r.fname);
         if (r.dec == "K" && r.power != "K") err("kept by --strip-health but removed by --strip-power: " + std::to_string(r.mnum) + " " + r.mname + " " + r.fname);
-        if (r.kind == "M" && r.power != r.dec && !(r.power == "K" && powerExtraMesgs.count(r.mnum))) err("message needs the same decision in --strip-power: " + r.mname);
-        if ((r.kind == "F" || r.kind == "M") && r.power == "K" && r.dec != "K") {
+        if (r.kind == "M" && partialMesgs.count(r.mnum) && !(r.dec == "R" && r.hr == "K" && r.power == "K")) err("a partial message is removed by --strip-health and kept by --strip-hr and --strip-power: " + r.mname);
+        if (r.kind == "M" && !partialMesgs.count(r.mnum) && r.power != r.dec && !(r.power == "K" && powerExtraMesgs.count(r.mnum))) err("message needs the same decision in --strip-power: " + r.mname);
+        if ((r.kind == "F" || r.kind == "M") && r.power == "K" && r.dec != "K" && !partialMesgs.count(r.mnum)) {
             const std::string name = r.kind == "F" ? r.fname : r.mname;
             const std::string w = "_" + name + "_";
             for (const char* d : powerDenyWords) {
@@ -310,8 +383,8 @@ int checkTable(const std::string& path) {
         }
         if (r.kind == "E" && r.power != r.dec) err("event needs the same decision in --strip-power: " + r.fname);
         if (r.dec == "K" && r.hr != "K") err("kept by --strip-health but removed by --strip-hr: " + std::to_string(r.mnum) + " " + r.mname + " " + r.fname);
-        if (r.kind == "M" && r.hr != r.dec) err("message needs the same decision in both modes: " + r.mname);
-        if (r.kind == "F" && r.hr == "K") {
+        if (r.kind == "M" && !partialMesgs.count(r.mnum) && r.hr != r.dec) err("message needs the same decision in both modes: " + r.mname);
+        if (r.kind == "F" && r.hr == "K" && !partialMesgs.count(r.mnum)) {
             const std::string w = "_" + r.fname + "_";
             for (const char* d : hrDenyWords) {
                 if (w.find(std::string("_") + d + "_") != std::string::npos) err("hr KEEP field looks like body data: " + std::to_string(r.mnum) + "." + r.fname + " (word " + d + ")");
@@ -352,7 +425,7 @@ int checkTable(const std::string& path) {
         const fit::Profile::MESG& m = fit::Profile::mesgs[i];
         if (!decided.count(m.num)) err("profile message " + std::to_string(m.num) + " " + m.name + " has no decision");
         bool kept = false;
-        for (const Row& r : rows) if (r.kind == "M" && r.mnum == m.num && (r.dec == "K" || r.power == "K")) kept = true;
+        for (const Row& r : rows) if (r.kind == "M" && r.mnum == m.num && (r.dec == "K" || r.hr == "K" || r.power == "K")) kept = true;
         if (!kept) continue;
         for (int j = 0; j < m.numFields; ++j) {
             if (!rowsFor[m.num].count(m.fields[j].num)) err("field " + std::to_string(m.num) + "." + m.fields[j].name + " of a kept message has no row");
@@ -371,12 +444,15 @@ int main(int argc, char** argv) {
     if (argc == 3 && std::strcmp(argv[1], "gear") == 0) {
         return makeGear(argv[2]);
     }
+    if (argc == 3 && std::strcmp(argv[1], "zones") == 0) {
+        return makeZones(argv[2]);
+    }
     if (argc == 3 && std::strcmp(argv[1], "dump") == 0) {
         return dump(argv[2]);
     }
     if (argc == 3 && std::strcmp(argv[1], "checktable") == 0) {
         return checkTable(argv[2]);
     }
-    std::cerr << "usage: health-fit-tool rich <out.fit> | gear <out.fit> | dump <in.fit> | checktable <tsv>\n";
+    std::cerr << "usage: health-fit-tool rich <out.fit> | gear <out.fit> | zones <out.fit> | dump <in.fit> | checktable <tsv>\n";
     return 1;
 }

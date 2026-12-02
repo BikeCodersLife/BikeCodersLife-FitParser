@@ -27,6 +27,8 @@ static const uint8_t kHrKeep_49[] = {0, 1}; // file_creator
 static const uint8_t kHrKeep_162[] = {253, 0, 1, 2, 3, 4, 5}; // timestamp_correlation
 static const uint8_t kHrKeep_35[] = {254, 3, 5}; // software
 static const uint8_t kHrKeep_106[] = {0, 1}; // slave_device
+static const uint8_t kHrKeep_216[] = {253, 0, 1, 9, 14, 15}; // time_in_zone
+static const uint8_t kHrKeep_7[] = {3, 7}; // zones_target
 static const uint8_t kHrKeep_12[] = {0, 1, 3}; // sport
 static const uint8_t kHrKeep_34[] = {253, 0, 1, 2, 3, 4, 5, 6}; // activity
 static const uint8_t kHrKeep_18[] = {254, 253, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 18, 19, 20, 21, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 44, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 69, 70, 71, 92, 93, 94, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 139, 150, 181, 182, 183, 186, 187, 199, 200}; // session
@@ -46,6 +48,8 @@ static const uint8_t kPowerKeep_49[] = {0, 1}; // file_creator
 static const uint8_t kPowerKeep_162[] = {253, 0, 1, 2, 3, 4, 5}; // timestamp_correlation
 static const uint8_t kPowerKeep_35[] = {254, 3, 5}; // software
 static const uint8_t kPowerKeep_106[] = {0, 1}; // slave_device
+static const uint8_t kPowerKeep_216[] = {253, 0, 1, 2, 6, 10, 11, 13}; // time_in_zone
+static const uint8_t kPowerKeep_7[] = {1, 2, 5}; // zones_target
 static const uint8_t kPowerKeep_12[] = {0, 1, 3}; // sport
 static const uint8_t kPowerKeep_34[] = {253, 0, 1, 2, 3, 4, 5, 6}; // activity
 static const uint8_t kPowerKeep_18[] = {254, 253, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 33, 38, 39, 44, 46, 47, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 69, 70, 71, 110, 111, 124, 125, 126, 127, 128, 131, 139, 150, 181, 182, 183, 186, 187, 197, 198, 199, 200}; // session
@@ -88,6 +92,8 @@ static const HealthKeepRule kHrKeepRules[] = {
     {162, kHrKeep_162, sizeof(kHrKeep_162)}, // timestamp_correlation
     {35, kHrKeep_35, sizeof(kHrKeep_35)}, // software
     {106, kHrKeep_106, sizeof(kHrKeep_106)}, // slave_device
+    {216, kHrKeep_216, sizeof(kHrKeep_216)}, // time_in_zone
+    {7, kHrKeep_7, sizeof(kHrKeep_7)}, // zones_target
     {12, kHrKeep_12, sizeof(kHrKeep_12)}, // sport
     {34, kHrKeep_34, sizeof(kHrKeep_34)}, // activity
     {18, kHrKeep_18, sizeof(kHrKeep_18)}, // session
@@ -109,6 +115,8 @@ static const HealthKeepRule kPowerKeepRules[] = {
     {162, kPowerKeep_162, sizeof(kPowerKeep_162)}, // timestamp_correlation
     {35, kPowerKeep_35, sizeof(kPowerKeep_35)}, // software
     {106, kPowerKeep_106, sizeof(kPowerKeep_106)}, // slave_device
+    {216, kPowerKeep_216, sizeof(kPowerKeep_216)}, // time_in_zone
+    {7, kPowerKeep_7, sizeof(kPowerKeep_7)}, // zones_target
     {12, kPowerKeep_12, sizeof(kPowerKeep_12)}, // sport
     {34, kPowerKeep_34, sizeof(kPowerKeep_34)}, // activity
     {18, kPowerKeep_18, sizeof(kPowerKeep_18)}, // session

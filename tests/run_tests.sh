@@ -1161,6 +1161,57 @@ PY
     fi
 fi
 
+# ============================================================================
+echo ""
+echo "--- Zones in the JSON (v2.8.0) ---"
+# zones-garmin.fit (made by `health-fit-tool zones`): zones_target 7 (max 190, threshold 170, FTP 250), a lap-level
+# time_in_zone 216 that must lose (FTP 999, threshold 160, 3 limits) and a session-level one (FTP 255, max 191,
+# 5 heart rate limits, 6 power limits) that wins; threshold comes from zones_target.
+ZONES_FIT="$FIXTURES_DIR/zones-garmin.fit"
+
+zones_check() { # <json file> <python expression over d = parsed JSON, true = pass>
+    python3 - "$1" "$2" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+sys.exit(0 if eval(sys.argv[2]) else 1)
+PY
+}
+
+TOTAL=$((TOTAL + 1))
+if "$PARSER" "$ZONES_FIT" > "$TMP_DIR/zones.json" 2>/dev/null \
+    && zones_check "$TMP_DIR/zones.json" "d['zones'] == {'ftpW': 255, 'maxHr': 191, 'thresholdHr': 170, 'hrHighBoundaries': [120, 140, 155, 170, 190], 'powerHighBoundaries': [140, 190, 230, 268, 319, 383]}"; then
+    pass "zones-garmin.fit: zones key (session 216 wins, zones_target fills the rest, lap 216 loses)"
+else
+    fail "zones-garmin.fit: zones key wrong: $(python3 -c "import json;print(json.load(open('$TMP_DIR/zones.json')).get('zones'))" 2>&1 | head -2)"
+fi
+
+TOTAL=$((TOTAL + 1))
+if "$PARSER" "$FIXTURES_DIR/gear-events-di2.fit" > "$TMP_DIR/nozones.json" 2>/dev/null \
+    && zones_check "$TMP_DIR/nozones.json" "'zones' not in d" \
+    && "$PARSER" "$FIXTURES_DIR/sample.gpx" > "$TMP_DIR/nozones-gpx.json" 2>/dev/null \
+    && zones_check "$TMP_DIR/nozones-gpx.json" "'zones' not in d"; then
+    pass "a FIT without messages 7 / 216 and a GPX: no zones key"
+else
+    fail "a file without zones got a zones key"
+fi
+
+# --strip-hr keeps only the power part, --strip-power only the heart rate part, --strip-health neither message
+for mode in hr power health; do
+    TOTAL=$((TOTAL + 1))
+    case "$mode" in
+        hr)     expect="d['zones'] == {'ftpW': 255, 'powerHighBoundaries': [140, 190, 230, 268, 319, 383]}" ;;
+        power)  expect="d['zones'] == {'maxHr': 191, 'thresholdHr': 170, 'hrHighBoundaries': [120, 140, 155, 170, 190]}" ;;
+        health) expect="'zones' not in d" ;;
+    esac
+    if "$PARSER" "$ZONES_FIT" --strip-$mode "$TMP_DIR/zones-$mode.fit" > /dev/null 2>"$TMP_DIR/err.txt" \
+        && "$PARSER" "$TMP_DIR/zones-$mode.fit" > "$TMP_DIR/zones-$mode.json" 2>/dev/null \
+        && zones_check "$TMP_DIR/zones-$mode.json" "$expect"; then
+        pass "zones-garmin.fit --strip-$mode: zones part kept as the table says"
+    else
+        fail "zones-garmin.fit --strip-$mode: $(head -2 "$TMP_DIR/err.txt") $(python3 -c "import json;print(json.load(open('$TMP_DIR/zones-$mode.json')).get('zones'))" 2>&1 | head -2)"
+    fi
+done
+
 echo ""
 echo "========================================="
 echo "Results: $PASSED/$TOTAL passed, $FAILED failed"

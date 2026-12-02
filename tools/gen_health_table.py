@@ -18,6 +18,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # whole messages --strip-power keeps although --strip-health drops them: heart rate data only (owner 2026-11-15)
 POWER_EXTRA_MESGS = {78}  # hrv: beat to beat intervals
+# messages --strip-health drops whole but --strip-hr keeps the power fields of and --strip-power the heart rate fields of (v2.8.0):
+# the rider's zones (7 zones_target, 216 time_in_zone). Their field rows carry the per-mode decisions.
+PARTIAL_MESGS = {7, 216}
 TSV = os.path.join(ROOT, "docs", "health-strip-table.tsv")
 INC = os.path.join(ROOT, "src", "health_table.inc")
 DOC = os.path.join(ROOT, "docs", "health-strip.md")
@@ -40,11 +43,14 @@ def load():
             raise SystemExit("row kept by --strip-health but removed by --strip-power: " + line)
         if kind == "M":
             # whole messages: the same decision in every mode, except heart rate messages --strip-power keeps
-            if hr != dec:
+            partial = mnum in PARTIAL_MESGS
+            if partial and not (dec == "R" and hr == "K" and power == "K"):
+                raise SystemExit("a partial message is removed by --strip-health and kept by --strip-hr and --strip-power: " + line)
+            if hr != dec and not partial:
                 raise SystemExit("message rows need the same decision in both modes: " + line)
-            if power != dec and not (power == "K" and hr == "R" and mnum in POWER_EXTRA_MESGS):
+            if power != dec and not partial and not (power == "K" and hr == "R" and mnum in POWER_EXTRA_MESGS):
                 raise SystemExit("message rows need the same decision in --strip-power: " + line)
-            msgs[mnum] = {"name": mname, "dec": dec, "power": power, "reason": reason, "fields": []}
+            msgs[mnum] = {"name": mname, "dec": dec, "hr": hr, "power": power, "reason": reason, "fields": []}
         elif kind == "F":
             msgs[mnum]["fields"].append((int(fnum), fname, units, dec, reason, hr, power))
         elif kind == "E":
@@ -64,7 +70,7 @@ def gen_inc(msgs, events):
     o.append("// kPowerKeep* = --strip-power (power, cadence and weight only; heart rate and HRV stay).")
     o.append("")
     # (prefix, field column, message key): a message is listed when its decision in that mode is KEEP
-    modes = (("kKeep", 3, "dec"), ("kHrKeep", 5, "dec"), ("kPowerKeep", 6, "power"))
+    modes = (("kKeep", 3, "dec"), ("kHrKeep", 5, "hr"), ("kPowerKeep", 6, "power"))
     for prefix, col, mkey in modes:
         for num, m in msgs.items():
             if m[mkey] != "K":
@@ -89,8 +95,8 @@ def gen_inc(msgs, events):
 
 
 def gen_doc(msgs, events):
-    kept = [(n, m) for n, m in msgs.items() if m["dec"] == "K" or m["power"] == "K"]
-    dropped = [(n, m) for n, m in msgs.items() if m["dec"] != "K" and m["power"] != "K"]
+    kept = [(n, m) for n, m in msgs.items() if m["dec"] == "K" or m["hr"] == "K" or m["power"] == "K"]
+    dropped = [(n, m) for n, m in msgs.items() if m["dec"] != "K" and m["hr"] != "K" and m["power"] != "K"]
     yn = lambda d, drop="**REMOVE**": "KEEP" if d == "K" else drop
     o = []
     o.append("# Health strip table (fit-parser `--strip-health`, `--strip-hr` and `--strip-power`)")
@@ -132,7 +138,10 @@ def gen_doc(msgs, events):
     for n, m in kept:
         o.append("### %d `%s` - %s" % (n, m["name"], m["reason"]))
         o.append("")
-        if m["dec"] != "K":
+        if m["dec"] != "K" and m["hr"] == "K" and m["power"] == "K":
+            o.append("Partial message: `--strip-health` drops it whole, `--strip-hr` and `--strip-power` keep only the fields marked KEEP in their column.")
+            o.append("")
+        elif m["dec"] != "K":
             o.append("Kept by `--strip-power` only; the other modes drop the whole message.")
             o.append("")
         o.append("| field | name | units | health | hr | power | reason |")

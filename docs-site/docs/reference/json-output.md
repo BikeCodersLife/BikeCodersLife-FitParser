@@ -6,6 +6,29 @@ title: Json Output
 
 Documentation coming soon.
 
+## zones
+
+Optional top-level object, since v2.8.0, omitted when the FIT file has no zones
+message (message 7 `zones_target`, message 216 `time_in_zone`; the 216 that
+references the session wins, then `zones_target`, then lap-level ones). It sits
+between `coordinates` and `summary`.
+
+```json
+"zones": {"ftpW": 250, "maxHr": 190, "thresholdHr": 168, "hrHighBoundaries": [120, 140, 155, 170, 190], "powerHighBoundaries": [138, 188, 225, 263, 313, 375]}
+```
+
+| Key | Meaning |
+|-----|---------|
+| `ftpW` | Functional threshold power in watts |
+| `maxHr` | Max heart rate in bpm |
+| `thresholdHr` | Threshold heart rate in bpm |
+| `hrHighBoundaries` | `hr_zone_high_boundary`, bpm, one entry per zone, verbatim |
+| `powerHighBoundaries` | `power_zone_high_boundary`, watts, one entry per zone, verbatim |
+
+Each key is absent when the file does not carry it (or the array has an invalid
+entry). `--strip-hr` output has no heart rate keys, `--strip-power` output no
+power keys, `--strip-health` output no `zones` at all.
+
 ## gearEvents
 
 Optional top-level array, since v2.7.0, time ordered, omitted when the file has

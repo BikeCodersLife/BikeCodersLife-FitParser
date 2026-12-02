@@ -80,6 +80,42 @@ Three modes use this one table:
 | 0 | `manufacturer` |  | KEEP | KEEP | KEEP |  |
 | 1 | `product` |  | KEEP | KEEP | KEEP |  |
 
+### 216 `time_in_zone` - time in zone: zone limits, FTP, max / threshold heart rate (partial: --strip-hr keeps the power part, --strip-power the heart rate part)
+
+Partial message: `--strip-health` drops it whole, `--strip-hr` and `--strip-power` keep only the fields marked KEEP in their column.
+
+| field | name | units | health | hr | power | reason |
+|---:|---|---|---|---|---|---|
+| 253 | `timestamp` | s | **REMOVE** | KEEP | KEEP | time |
+| 0 | `reference_mesg` |  | **REMOVE** | KEEP | KEEP | which message the zones belong to (session first) |
+| 1 | `reference_index` |  | **REMOVE** | KEEP | KEEP | which message the zones belong to |
+| 2 | `time_in_hr_zone` | s | **REMOVE** | **REMOVE** | KEEP | time in heart rate zones |
+| 3 | `time_in_speed_zone` | s | **REMOVE** | **REMOVE** | **REMOVE** | time in speed zones |
+| 4 | `time_in_cadence_zone` | s | **REMOVE** | **REMOVE** | **REMOVE** | time in cadence zones |
+| 5 | `time_in_power_zone` | s | **REMOVE** | **REMOVE** | **REMOVE** | time in power zones (as session / lap time_in_power_zone) |
+| 6 | `hr_zone_high_boundary` | bpm | **REMOVE** | **REMOVE** | KEEP | heart rate zone limits |
+| 7 | `speed_zone_high_boundary` | m/s | **REMOVE** | **REMOVE** | **REMOVE** | speed zone limits |
+| 8 | `cadence_zone_high_bondary` | rpm | **REMOVE** | **REMOVE** | **REMOVE** | cadence zone limits |
+| 9 | `power_zone_high_boundary` | watts | **REMOVE** | KEEP | **REMOVE** | power zone limits |
+| 10 | `hr_calc_type` |  | **REMOVE** | **REMOVE** | KEEP | how the heart rate zones were worked out |
+| 11 | `max_heart_rate` |  | **REMOVE** | **REMOVE** | KEEP | max heart rate |
+| 12 | `resting_heart_rate` |  | **REMOVE** | **REMOVE** | **REMOVE** | resting heart rate (body data, not needed) |
+| 13 | `threshold_heart_rate` |  | **REMOVE** | **REMOVE** | KEEP | threshold heart rate |
+| 14 | `pwr_calc_type` |  | **REMOVE** | KEEP | **REMOVE** | how the power zones were worked out |
+| 15 | `functional_threshold_power` |  | **REMOVE** | KEEP | **REMOVE** | FTP |
+
+### 7 `zones_target` - zones target: max / threshold heart rate, FTP (partial: --strip-hr keeps the power part, --strip-power the heart rate part)
+
+Partial message: `--strip-health` drops it whole, `--strip-hr` and `--strip-power` keep only the fields marked KEEP in their column.
+
+| field | name | units | health | hr | power | reason |
+|---:|---|---|---|---|---|---|
+| 1 | `max_heart_rate` |  | **REMOVE** | **REMOVE** | KEEP | max heart rate |
+| 2 | `threshold_heart_rate` |  | **REMOVE** | **REMOVE** | KEEP | threshold heart rate |
+| 3 | `functional_threshold_power` |  | **REMOVE** | KEEP | **REMOVE** | FTP |
+| 5 | `hr_calc_type` |  | **REMOVE** | **REMOVE** | KEEP | how the heart rate zones were worked out |
+| 7 | `pwr_calc_type` |  | **REMOVE** | KEEP | **REMOVE** | how the power zones were worked out |
+
 ### 12 `sport` - kept (no health fields)
 
 | field | name | units | health | hr | power | reason |
@@ -687,8 +723,6 @@ Kept by `--strip-power` only; the other modes drop the whole message.
 | 127 | `connectivity` | connectivity settings |
 | 159 | `watchface_settings` | watchface settings |
 | 188 | `ohr_settings` | optical heart rate settings |
-| 216 | `time_in_zone` | time in zone: heart rate / power / cadence zones |
-| 7 | `zones_target` | zones target: max / threshold heart rate, FTP |
 | 8 | `hr_zone` | heart rate zones |
 | 53 | `speed_zone` | speed zones (zone configuration) |
 | 131 | `cadence_zone` | cadence zones |

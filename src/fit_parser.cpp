@@ -14,6 +14,8 @@
 #include <fit_file_id_mesg.hpp>
 #include <fit_device_info_mesg.hpp>
 #include <fit_event_mesg.hpp>
+#include <fit_zones_target_mesg.hpp>
+#include <fit_time_in_zone_mesg.hpp>
 #include <fit_profile.hpp>
 
 /**
@@ -90,6 +92,11 @@ public:
     FileIdInfo fileId;
     std::vector<DeviceInfoRecord> deviceInfos;
     std::vector<GearEventRecord> gearEvents;
+    // Zones (2.8.0): the time_in_zone (216) that references the session, the zones_target (7), and any other
+    // time_in_zone. Merged in this order of preference when the file is done.
+    ZonesRecord zonesSession;
+    ZonesRecord zonesOther;
+    ZonesRecord zonesTarget;
 
     void OnMesg(fit::Mesg& mesg) override {
         const auto num = mesg.GetNum();
@@ -185,6 +192,64 @@ public:
                 rec.rearGearNum = eventMesg.GetRearGearNum();
             }
             if (rec.hasTimestamp) gearEvents.push_back(rec);
+            return;
+        }
+
+        // FTP, max / threshold heart rate (zones_target, 7).
+        if (num == FIT_MESG_NUM_ZONES_TARGET) {
+            fit::ZonesTargetMesg target(mesg);
+            if (target.IsFunctionalThresholdPowerValid() && target.GetFunctionalThresholdPower() > 0) {
+                zonesTarget.hasFtpW = true;
+                zonesTarget.ftpW = target.GetFunctionalThresholdPower();
+            }
+            if (target.IsMaxHeartRateValid() && target.GetMaxHeartRate() > 0) {
+                zonesTarget.hasMaxHr = true;
+                zonesTarget.maxHr = target.GetMaxHeartRate();
+            }
+            if (target.IsThresholdHeartRateValid() && target.GetThresholdHeartRate() > 0) {
+                zonesTarget.hasThresholdHr = true;
+                zonesTarget.thresholdHr = target.GetThresholdHeartRate();
+            }
+            return;
+        }
+
+        // Zone limits (time_in_zone, 216). The message that references the session is the file's own zones; ones
+        // that reference a lap or nothing are the last resort (they only fill what session and zones_target lack).
+        if (num == FIT_MESG_NUM_TIME_IN_ZONE) {
+            fit::TimeInZoneMesg tiz(mesg);
+            ZonesRecord rec;
+            if (tiz.IsFunctionalThresholdPowerValid() && tiz.GetFunctionalThresholdPower() > 0) {
+                rec.hasFtpW = true;
+                rec.ftpW = tiz.GetFunctionalThresholdPower();
+            }
+            if (tiz.IsMaxHeartRateValid() && tiz.GetMaxHeartRate() > 0) {
+                rec.hasMaxHr = true;
+                rec.maxHr = tiz.GetMaxHeartRate();
+            }
+            if (tiz.IsThresholdHeartRateValid() && tiz.GetThresholdHeartRate() > 0) {
+                rec.hasThresholdHr = true;
+                rec.thresholdHr = tiz.GetThresholdHeartRate();
+            }
+            const FIT_UINT8 hrCount = tiz.GetNumHrZoneHighBoundary();
+            bool hrOk = hrCount > 0;
+            for (FIT_UINT8 i = 0; i < hrCount && hrOk; ++i) hrOk = tiz.IsHrZoneHighBoundaryValid(i);
+            if (hrOk) {
+                for (FIT_UINT8 i = 0; i < hrCount; ++i) rec.hrHighBoundaries.push_back(tiz.GetHrZoneHighBoundary(i));
+            }
+            const FIT_UINT8 pwrCount = tiz.GetNumPowerZoneHighBoundary();
+            bool pwrOk = pwrCount > 0;
+            for (FIT_UINT8 i = 0; i < pwrCount && pwrOk; ++i) pwrOk = tiz.IsPowerZoneHighBoundaryValid(i);
+            if (pwrOk) {
+                for (FIT_UINT8 i = 0; i < pwrCount; ++i) rec.powerHighBoundaries.push_back(tiz.GetPowerZoneHighBoundary(i));
+            }
+
+            const bool forSession = tiz.IsReferenceMesgValid() && tiz.GetReferenceMesg() == FIT_MESG_NUM_SESSION;
+            if (forSession) {
+                // A later session-level message only fills what an earlier one lacked.
+                zonesSession.fillFrom(rec);
+            } else {
+                zonesOther.fillFrom(rec);
+            }
             return;
         }
 
@@ -746,6 +811,11 @@ RideStatistic FitParser::extractCoordinates() {
     stats.coordinates = listener.coordinates;
     stats.deviceInfos = listener.deviceInfos;
     stats.gearEvents = listener.gearEvents;
+    // Zones: the session-level time_in_zone first, then zones_target, then any other time_in_zone (a lap one
+    // or one without a reference).
+    stats.zones = listener.zonesSession;
+    stats.zones.fillFrom(listener.zonesTarget);
+    stats.zones.fillFrom(listener.zonesOther);
     // Decode order is not guaranteed to be time order: the JSON is time-ordered.
     std::stable_sort(stats.gearEvents.begin(), stats.gearEvents.end(),
         [](const GearEventRecord& a, const GearEventRecord& b) { return a.timestamp < b.timestamp; });
