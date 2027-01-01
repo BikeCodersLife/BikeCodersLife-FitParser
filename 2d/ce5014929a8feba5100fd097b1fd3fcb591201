@@ -1,0 +1,37 @@
+src/zones_record.h
+  s_fe57867a89d757::t_138e279c305f89 23-29,34,42-44
+src/fit_parser.cpp
+  s_fe57867a89d757::t_138e279c305f89 18,101-102,219-236,851
+CMakeLists.txt
+  s_fe57867a89d757::t_19e27de7263bf5 2
+README.md
+  s_fe57867a89d757::t_91f6d286324650 98,113-115
+docs-site/docs/reference/json-output.md
+  s_fe57867a89d757::t_d804ed7f2dc661 25-27,33-34
+src/json_output.cpp
+  s_fe57867a89d757::t_11992903300bd6 168-170
+src/main.cpp
+  s_fe57867a89d757::t_ecccd5a781193d 76-77
+tests/check_health_strip.py
+  s_fe57867a89d757::t_e9ef3a214077c7 83-84,89
+tests/run_tests.sh
+  s_fe57867a89d757::t_43a2ee3d85b100 1208-1227
+tests/tools/health_fit_tool.cpp
+  s_fe57867a89d757::t_b42e2b72843ee4 11,40,124,148-155,464-466
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2dce5014929a8feba5100fd097b1fd3fcb591201",
+  "prompts": {},
+  "sessions": {
+    "s_fe57867a89d757": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0b246b2f-1500-460a-92b8-f1ee10129142",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "X. Koevoet <development@bikecoders.life>"
+    }
+  }
+}
