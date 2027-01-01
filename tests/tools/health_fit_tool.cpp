@@ -8,6 +8,7 @@
 //                                    one rear change with the size only, one unrelated event)
 //   health-fit-tool zones <out.fit> small Garmin-style ride with the rider's zones: zones_target (7), a
 //                                    session-level time_in_zone (216) and a lap-level one that must lose
+//   health-fit-tool zones-rider <out.fit> the same, with a rider profile (3): 72.5 kg, 182 cm, resting 48
 //   health-fit-tool zones-gap <out.fit> the same, with an invalid value in the middle of the heart rate limits
 //   health-fit-tool dump <in.fit>    one line per message: number, fields, developer
 //                                    field count (expanded component fields skipped)
@@ -36,6 +37,7 @@
 #include <fit_record_mesg.hpp>
 #include <fit_time_in_zone_mesg.hpp>
 #include <fit_zones_target_mesg.hpp>
+#include <fit_user_profile_mesg.hpp>
 
 namespace {
 
@@ -119,7 +121,7 @@ int makeGear(const std::string& path) {
 // time_in_zone (FTP 255, max HR 188, 6 HR limits, 10 power slots with 2 invalid at the end) wins over zones_target (FTP 250, max 190,
 // threshold 170, which fills the missing threshold) and over the lap-level time_in_zone (999 W, threshold 160,
 // 3 limits), which only counts when nothing else has the value.
-int makeZones(const std::string& path, bool hrGap = false) {
+int makeZones(const std::string& path, bool hrGap = false, bool rider = false) {
     std::fstream file(path, std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
     if (!file.is_open()) {
         return 2;
@@ -141,6 +143,14 @@ int makeZones(const std::string& path, bool hrGap = false) {
         rec.SetHeartRate(140 + i % 10);
         rec.SetPower(200 + i % 20);
         encode.Write(rec);
+    }
+
+    if (rider) {
+        fit::UserProfileMesg profile;
+        profile.SetWeight(72.5);
+        profile.SetHeight(1.82);
+        profile.SetRestingHeartRate(48);
+        encode.Write(profile);
     }
 
     fit::ZonesTargetMesg target;
@@ -450,6 +460,9 @@ int main(int argc, char** argv) {
     }
     if (argc == 3 && std::strcmp(argv[1], "zones") == 0) {
         return makeZones(argv[2]);
+    }
+    if (argc == 3 && std::strcmp(argv[1], "zones-rider") == 0) {
+        return makeZones(argv[2], false, true);
     }
     if (argc == 3 && std::strcmp(argv[1], "zones-gap") == 0) {
         return makeZones(argv[2], true);

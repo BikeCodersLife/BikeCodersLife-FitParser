@@ -1205,6 +1205,26 @@ else
     fail "zones: middle-invalid heart rate list not dropped: $(python3 -c "import json;print(json.load(open('$TMP_DIR/zones-gap.json')).get('zones'))" 2>&1 | head -2)"
 fi
 
+# the rider profile (3) of the head unit, and no strip mode lets it through
+TOTAL=$((TOTAL + 1))
+if [ -x "$HEALTH_TOOL" ] && "$HEALTH_TOOL" zones-rider "$TMP_DIR/zones-rider.fit" > /dev/null 2>&1 \
+    && "$PARSER" "$TMP_DIR/zones-rider.fit" > "$TMP_DIR/zones-rider.json" 2>/dev/null \
+    && zones_check "$TMP_DIR/zones-rider.json" "(d['zones']['weightKg'], d['zones']['heightCm'], d['zones']['restingHr'], d['zones']['ftpW']) == (72.5, 182, 48, 255)"; then
+    pass "rider profile: weight, height and resting heart rate in zones"
+else
+    fail "rider profile wrong: $(python3 -c "import json;print(json.load(open('$TMP_DIR/zones-rider.json')).get('zones'))" 2>&1 | head -2)"
+fi
+for mode in hr power health; do
+    TOTAL=$((TOTAL + 1))
+    if "$PARSER" "$TMP_DIR/zones-rider.fit" --strip-$mode "$TMP_DIR/rider-$mode.fit" > /dev/null 2>"$TMP_DIR/err.txt" \
+        && "$PARSER" "$TMP_DIR/rider-$mode.fit" > "$TMP_DIR/rider-$mode.json" 2>/dev/null \
+        && zones_check "$TMP_DIR/rider-$mode.json" "not {'weightKg', 'heightCm', 'restingHr'} & set(d.get('zones') or {})"; then
+        pass "rider profile --strip-$mode: gone"
+    else
+        fail "rider profile --strip-$mode: still there $(head -2 "$TMP_DIR/err.txt")"
+    fi
+done
+
 # --strip-hr keeps only the power part, --strip-power only the heart rate part, --strip-health neither message
 for mode in hr power health; do
     TOTAL=$((TOTAL + 1))

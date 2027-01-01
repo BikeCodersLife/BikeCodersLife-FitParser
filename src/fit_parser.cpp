@@ -15,6 +15,7 @@
 #include <fit_device_info_mesg.hpp>
 #include <fit_event_mesg.hpp>
 #include <fit_zones_target_mesg.hpp>
+#include <fit_user_profile_mesg.hpp>
 #include <fit_time_in_zone_mesg.hpp>
 #include <fit_profile.hpp>
 
@@ -97,6 +98,8 @@ public:
     ZonesRecord zonesSession;
     ZonesRecord zonesOther;
     ZonesRecord zonesTarget;
+    // Weight, height and resting heart rate (2.9.0) from the user_profile (3).
+    ZonesRecord riderProfile;
 
     void OnMesg(fit::Mesg& mesg) override {
         const auto num = mesg.GetNum();
@@ -209,6 +212,24 @@ public:
             if (target.IsThresholdHeartRateValid() && target.GetThresholdHeartRate() > 0) {
                 zonesTarget.hasThresholdHr = true;
                 zonesTarget.thresholdHr = target.GetThresholdHeartRate();
+            }
+            return;
+        }
+
+        // Weight, height, resting heart rate (user_profile, 3).
+        if (num == FIT_MESG_NUM_USER_PROFILE) {
+            fit::UserProfileMesg profile(mesg);
+            if (profile.IsWeightValid() && profile.GetWeight() > 0) {
+                riderProfile.hasWeightKg = true;
+                riderProfile.weightKg = std::round(profile.GetWeight() * 10.0) / 10.0;
+            }
+            if (profile.IsHeightValid() && profile.GetHeight() > 0) {
+                riderProfile.hasHeightCm = true;
+                riderProfile.heightCm = static_cast<uint16_t>(std::lround(profile.GetHeight() * 100.0));
+            }
+            if (profile.IsRestingHeartRateValid() && profile.GetRestingHeartRate() > 0) {
+                riderProfile.hasRestingHr = true;
+                riderProfile.restingHr = profile.GetRestingHeartRate();
             }
             return;
         }
@@ -827,6 +848,7 @@ RideStatistic FitParser::extractCoordinates() {
     stats.zones = listener.zonesSession;
     stats.zones.fillFrom(listener.zonesTarget);
     stats.zones.fillFrom(listener.zonesOther);
+    stats.zones.fillFrom(listener.riderProfile);
     // Decode order is not guaranteed to be time order: the JSON is time-ordered.
     std::stable_sort(stats.gearEvents.begin(), stats.gearEvents.end(),
         [](const GearEventRecord& a, const GearEventRecord& b) { return a.timestamp < b.timestamp; });

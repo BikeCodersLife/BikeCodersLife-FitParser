@@ -165,6 +165,9 @@ void JsonOutput::writeCoordinates(const RideStatistic& stats) {
         if (z.hasFtpW)       { sep(); std::cout << "\"ftpW\": " << z.ftpW; }
         if (z.hasMaxHr)      { sep(); std::cout << "\"maxHr\": " << (int)z.maxHr; }
         if (z.hasThresholdHr){ sep(); std::cout << "\"thresholdHr\": " << (int)z.thresholdHr; }
+        if (z.hasWeightKg)   { sep(); std::cout << "\"weightKg\": " << std::fixed << std::setprecision(1) << z.weightKg; }
+        if (z.hasHeightCm)   { sep(); std::cout << "\"heightCm\": " << z.heightCm; }
+        if (z.hasRestingHr)  { sep(); std::cout << "\"restingHr\": " << (int)z.restingHr; }
         if (!z.hrHighBoundaries.empty()) {
             sep();
             std::cout << "\"hrHighBoundaries\": [";

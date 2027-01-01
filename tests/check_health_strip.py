@@ -80,11 +80,13 @@ def check_dump(path, mode="health"):
 # the JSON `zones` object (v2.8.0): which keys each strip mode removes
 ZONES_HR_KEYS = {"maxHr", "thresholdHr", "hrHighBoundaries"}
 ZONES_POWER_KEYS = {"ftpW", "powerHighBoundaries"}
+# from user_profile (3), which every strip mode removes
+ZONES_RIDER_KEYS = {"weightKg", "heightCm", "restingHr"}
 
 
 def check_zones(a, b, mode):
     """`zones` of the stripped JSON: health drops all, hr drops the heart rate keys, power the power keys; the rest is equal."""
-    drop = {"health": ZONES_HR_KEYS | ZONES_POWER_KEYS, "hr": ZONES_HR_KEYS, "power": ZONES_POWER_KEYS}[mode]
+    drop = {"health": ZONES_HR_KEYS | ZONES_POWER_KEYS, "hr": ZONES_HR_KEYS, "power": ZONES_POWER_KEYS}[mode] | ZONES_RIDER_KEYS
     expected = {k: v for k, v in (a.get("zones") or {}).items() if k not in drop}
     got = b.get("zones") or {}
     if got != expected:

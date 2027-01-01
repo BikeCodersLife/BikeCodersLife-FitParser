@@ -95,7 +95,7 @@ when the file has no gear change (GPX, TCX and most FIT files).
 the gear number (1 = innermost). Each of the four keys is absent when the
 device did not report it (a front change usually carries the front values only).
 
-#### Optional `zones` (FIT with zones, since v2.8.0)
+#### Optional `zones` (FIT with zones or a rider profile, since v2.8.0)
 
 A FIT file whose head unit wrote its zones (message 7 `zones_target`, message 216
 `time_in_zone`; the one that references the session wins) adds a top-level `zones`
@@ -109,6 +109,9 @@ object between `coordinates` and `summary`. The key is omitted when the file has
 `*_zone_high_boundary` arrays as written. A Garmin list has one entry more than it has zones: entry [0] is the top of zone 0 (below zone 1). Invalid slots at the end of a list are trimmed; an invalid value in the middle drops the list. Every key is absent
 when the file does not carry it. With `--strip-hr` the heart rate keys are gone,
 with `--strip-power` the power keys, with `--strip-health` the whole object.
+
+Since v2.9.0 the object also has `weightKg` (one decimal), `heightCm` and `restingHr` from message 3
+`user_profile`, when the head unit wrote it. Every strip mode removes them.
 
 ### Convert GPX/TCX to FIT
 

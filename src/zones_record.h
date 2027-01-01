@@ -20,11 +20,18 @@ struct ZonesRecord {
     uint8_t maxHr = 0;
     bool hasThresholdHr = false;
     uint8_t thresholdHr = 0;
+    // The rider profile of the head unit (user_profile, 3).
+    bool hasWeightKg = false;
+    double weightKg = 0;
+    bool hasHeightCm = false;
+    uint16_t heightCm = 0;
+    bool hasRestingHr = false;
+    uint8_t restingHr = 0;
     std::vector<uint8_t> hrHighBoundaries;
     std::vector<uint16_t> powerHighBoundaries;
 
     bool empty() const {
-        return !hasFtpW && !hasMaxHr && !hasThresholdHr && hrHighBoundaries.empty() && powerHighBoundaries.empty();
+        return !hasFtpW && !hasMaxHr && !hasThresholdHr && !hasWeightKg && !hasHeightCm && !hasRestingHr && hrHighBoundaries.empty() && powerHighBoundaries.empty();
     }
 
     /** Fill every part that is still missing from `other` (this one wins). */
@@ -32,6 +39,9 @@ struct ZonesRecord {
         if (!hasFtpW && other.hasFtpW) { hasFtpW = true; ftpW = other.ftpW; }
         if (!hasMaxHr && other.hasMaxHr) { hasMaxHr = true; maxHr = other.maxHr; }
         if (!hasThresholdHr && other.hasThresholdHr) { hasThresholdHr = true; thresholdHr = other.thresholdHr; }
+        if (!hasWeightKg && other.hasWeightKg) { hasWeightKg = true; weightKg = other.weightKg; }
+        if (!hasHeightCm && other.hasHeightCm) { hasHeightCm = true; heightCm = other.heightCm; }
+        if (!hasRestingHr && other.hasRestingHr) { hasRestingHr = true; restingHr = other.restingHr; }
         if (hrHighBoundaries.empty()) hrHighBoundaries = other.hrHighBoundaries;
         if (powerHighBoundaries.empty()) powerHighBoundaries = other.powerHighBoundaries;
     }

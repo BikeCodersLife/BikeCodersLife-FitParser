@@ -22,12 +22,16 @@ between `coordinates` and `summary`.
 | `ftpW` | Functional threshold power in watts |
 | `maxHr` | Max heart rate in bpm |
 | `thresholdHr` | Threshold heart rate in bpm |
+| `weightKg` | Rider weight in kilograms, one decimal (message 3 `user_profile`, since v2.9.0) |
+| `heightCm` | Rider height in centimetres (message 3, since v2.9.0) |
+| `restingHr` | Resting heart rate in bpm (message 3, since v2.9.0) |
 | `hrHighBoundaries` | `hr_zone_high_boundary`, bpm, as written (entry [0] is the top of zone 0), trailing invalid slots trimmed |
 | `powerHighBoundaries` | `power_zone_high_boundary`, watts, as written (entry [0] is the top of zone 0, the last entry can be 4000 = open top), trailing invalid slots trimmed |
 
 Each key is absent when the file does not carry it (or the array has an invalid
 value in the middle). `--strip-hr` output has no heart rate keys, `--strip-power` output no
-power keys, `--strip-health` output no `zones` at all.
+power keys, `--strip-health` output no `zones` at all. Every strip mode removes `weightKg`,
+`heightCm` and `restingHr`.
 
 ## gearEvents
 
